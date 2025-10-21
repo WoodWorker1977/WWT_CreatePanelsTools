@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Хрестики та Нулики</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .container {
+            text-align: center;
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .game-info {
+            margin: 20px 0;
+            font-size: 1.2em;
+            color: #555;
+            min-height: 30px;
+        }
+
+        .current-player {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 120px);
+            grid-template-rows: repeat(3, 120px);
+            gap: 10px;
+            margin: 30px auto;
+            padding: 20px;
+            background: #f0f0f0;
+            border-radius: 15px;
+        }
+
+        .cell {
+            background: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 3em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .cell:hover:not(.taken) {
+            background: #f8f9fa;
+            transform: scale(1.05);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .cell.taken {
+            cursor: not-allowed;
+        }
+
+        .cell.x {
+            color: #667eea;
+        }
+
+        .cell.o {
+            color: #764ba2;
+        }
+
+        .cell.winner {
+            background: #ffd700;
+            animation: pulse 0.5s ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .controls {
+            margin-top: 30px;
+        }
+
+        button.restart-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        button.restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        button.restart-btn:active {
+            transform: translateY(0);
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .score {
+            text-align: center;
+        }
+
+        .score-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .score-value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+
+        .score.x .score-value {
+            color: #667eea;
+        }
+
+        .score.o .score-value {
+            color: #764ba2;
+        }
+
+        .score.draw .score-value {
+            color: #95a5a6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Хрестики та Нулики</h1>
+        <div class="game-info">
+            <span class="current-player">Хід: X</span>
+        </div>
+
+        <div class="board" id="board">
+            <button class="cell" data-index="0"></button>
+            <button class="cell" data-index="1"></button>
+            <button class="cell" data-index="2"></button>
+            <button class="cell" data-index="3"></button>
+            <button class="cell" data-index="4"></button>
+            <button class="cell" data-index="5"></button>
+            <button class="cell" data-index="6"></button>
+            <button class="cell" data-index="7"></button>
+            <button class="cell" data-index="8"></button>
+        </div>
+
+        <div class="score-board">
+            <div class="score x">
+                <div class="score-label">X виграв</div>
+                <div class="score-value" id="score-x">0</div>
+            </div>
+            <div class="score draw">
+                <div class="score-label">Нічия</div>
+                <div class="score-value" id="score-draw">0</div>
+            </div>
+            <div class="score o">
+                <div class="score-label">O виграв</div>
+                <div class="score-value" id="score-o">0</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="restart-btn" onclick="restartGame()">Нова гра</button>
+        </div>
+    </div>
+
+    <script>
+        // Змінні гри
+        let currentPlayer = 'X';
+        let gameBoard = ['', '', '', '', '', '', '', '', ''];
+        let gameActive = true;
+        let scores = {
+            x: 0,
+            o: 0,
+            draw: 0
+        };
+
+        // Комбінації для перемоги
+        const winningCombinations = [
+            [0, 1, 2], // верхній ряд
+            [3, 4, 5], // середній ряд
+            [6, 7, 8], // нижній ряд
+            [0, 3, 6], // лівий стовпець
+            [1, 4, 7], // середній стовпець
+            [2, 5, 8], // правий стовпець
+            [0, 4, 8], // діагональ зліва направо
+            [2, 4, 6]  // діагональ справа наліво
+        ];
+
+        // Отримуємо всі клітинки
+        const cells = document.querySelectorAll('.cell');
+        const gameInfo = document.querySelector('.game-info');
+
+        // Додаємо обробники подій до клітинок
+        cells.forEach(cell => {
+            cell.addEventListener('click', handleCellClick);
+        });
+
+        // Завантажуємо збережені результати
+        loadScores();
+
+        function handleCellClick(event) {
+            const cell = event.target;
+            const index = cell.getAttribute('data-index');
+
+            // Перевіряємо, чи клітинка вільна і гра активна
+            if (gameBoard[index] !== '' || !gameActive) {
+                return;
+            }
+
+            // Оновлюємо стан гри
+            gameBoard[index] = currentPlayer;
+            cell.textContent = currentPlayer;
+            cell.classList.add('taken', currentPlayer.toLowerCase());
+
+            // Перевіряємо результат
+            checkResult();
+        }
+
+        function checkResult() {
+            let roundWon = false;
+            let winningCells = [];
+
+            // Перевіряємо всі комбінації для перемоги
+            for (let i = 0; i < winningCombinations.length; i++) {
+                const [a, b, c] = winningCombinations[i];
+                if (gameBoard[a] === '' || gameBoard[b] === '' || gameBoard[c] === '') {
+                    continue;
+                }
+                if (gameBoard[a] === gameBoard[b] && gameBoard[b] === gameBoard[c]) {
+                    roundWon = true;
+                    winningCells = [a, b, c];
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                // Виділяємо переможні клітинки
+                winningCells.forEach(index => {
+                    cells[index].classList.add('winner');
+                });
+
+                gameInfo.innerHTML = `<span class="current-player">🎉 ${currentPlayer} переміг!</span>`;
+                gameActive = false;
+
+                // Оновлюємо рахунок
+                scores[currentPlayer.toLowerCase()]++;
+                updateScoreBoard();
+                saveScores();
+                return;
+            }
+
+            // Перевіряємо нічию
+            if (!gameBoard.includes('')) {
+                gameInfo.innerHTML = '<span class="current-player">Нічия! 🤝</span>';
+                gameActive = false;
+                scores.draw++;
+                updateScoreBoard();
+                saveScores();
+                return;
+            }
+
+            // Змінюємо гравця
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            gameInfo.innerHTML = `<span class="current-player">Хід: ${currentPlayer}</span>`;
+        }
+
+        function restartGame() {
+            currentPlayer = 'X';
+            gameBoard = ['', '', '', '', '', '', '', '', ''];
+            gameActive = true;
+            gameInfo.innerHTML = '<span class="current-player">Хід: X</span>';
+
+            cells.forEach(cell => {
+                cell.textContent = '';
+                cell.classList.remove('taken', 'x', 'o', 'winner');
+            });
+        }
+
+        function updateScoreBoard() {
+            document.getElementById('score-x').textContent = scores.x;
+            document.getElementById('score-o').textContent = scores.o;
+            document.getElementById('score-draw').textContent = scores.draw;
+        }
+
+        function saveScores() {
+            localStorage.setItem('ticTacToeScores', JSON.stringify(scores));
+        }
+
+        function loadScores() {
+            const savedScores = localStorage.getItem('ticTacToeScores');
+            if (savedScores) {
+                scores = JSON.parse(savedScores);
+                updateScoreBoard();
+            }
+        }
+    </script>
+</body>
+</html>
